@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.LEAGUE REFEREE MATCHING v0.8</title>
+<style>
+:root{
+  --green:#16a085;--dark:#13221e;--muted:#71807b;
+  --bg:#f3f7f5;--card:#fff;--line:#dfe8e4;--pink:#ff4f86;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;
+  background:linear-gradient(135deg,#eef8f4,#f8f4f7);color:var(--dark);
+}
+.app{width:min(100%,540px);min-height:100vh;margin:auto;padding:18px 16px 30px}
+header{text-align:center;padding:12px 0 18px}
+.eyebrow{font-size:12px;letter-spacing:.18em;font-weight:800;color:var(--green)}
+h1{font-size:27px;line-height:1.15;margin:8px 0 6px}
+.sub{color:var(--muted);font-size:13px}
+.screen{display:none}
+.screen.active{display:block}
+.hero,.card{
+  background:var(--card);border:1px solid var(--line);border-radius:26px;
+  box-shadow:0 14px 40px rgba(25,55,45,.09);
+}
+.hero{padding:28px 22px;text-align:center}
+.referee-icon{
+  width:130px;height:130px;border-radius:50%;margin:0 auto 18px;
+  background:radial-gradient(circle at 50% 35%,#fff 0 17%,transparent 18%),linear-gradient(145deg,#263b36,#101c19);
+  display:grid;place-items:center;color:white;font-size:52px;
+  border:7px solid #fff;box-shadow:0 8px 25px rgba(0,0,0,.15);
+}
+.cta{
+  border:0;border-radius:999px;padding:15px 26px;background:var(--green);
+  color:#fff;font-weight:800;font-size:16px;cursor:pointer;
+  box-shadow:0 8px 18px rgba(22,160,133,.25)
+}
+.cta:active{transform:translateY(1px)}
+.small-note{font-size:11px;color:#89958f;margin-top:14px;line-height:1.6}
+.match-form{margin:20px 0 22px;text-align:left}
+.match-form label{display:block;font-size:11px;color:var(--muted);font-weight:800;margin:10px 2px 6px}
+.match-form select{
+  width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;
+  background:#fff;font-size:15px;font-weight:700;color:var(--dark);outline:none
+}
+.match-form select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(22,160,133,.10)}
+.vs{text-align:center;font-weight:900;color:var(--green);padding:6px}
+.badge{display:inline-block;background:#fff3f7;color:#c92f65;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;margin-bottom:8px}
+.loading{text-align:center;padding:50px 20px}
+.spinner{width:58px;height:58px;border:6px solid #dfece8;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress{height:10px;background:#e8efec;border-radius:99px;overflow:hidden;margin-top:20px}
+.bar{height:100%;width:0;background:var(--green);transition:width .15s}
+.result{overflow:hidden}
+.result-top{padding:26px 22px 22px;text-align:center;background:linear-gradient(160deg,#15332b,#1d594b);color:#fff}
+.silhouette{
+  width:145px;height:145px;margin:0 auto 14px;border-radius:50%;
+  background:radial-gradient(circle at 50% 34%,#e8efed 0 18%,transparent 19%),linear-gradient(#e8efed 0 0) 50% 76%/70px 60px no-repeat,#fff;
+  border:6px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(0,0,0,.22);
+}
+.name{font-size:26px;font-weight:900}
+.role{opacity:.78;font-size:12px;margin-top:3px}
+.fixture{font-size:13px;color:#dcece7;margin:8px 0}
+.match{font-size:45px;font-weight:900;letter-spacing:-.04em;margin:8px 0 3px}
+.match span{font-size:18px;letter-spacing:.08em}
+.rarity-wrap{margin:7px 0 2px;text-align:center}
+.rarity-badge{display:inline-block;padding:5px 13px;border-radius:999px;font-size:13px;font-weight:900;letter-spacing:.08em}
+.rarity-stars{font-size:14px;letter-spacing:.12em;margin-top:3px}
+.rarity-N{background:#f1f1f1;color:#666}
+.rarity-R{background:#eaf3ff;color:#3d6fa8}
+.rarity-SR{background:#f1e9ff;color:#7652a8;box-shadow:0 0 12px rgba(170,100,255,.25)}
+.rarity-SSR{background:linear-gradient(90deg,#fff1a8,#ffd45c,#fff1a8);color:#765000;box-shadow:0 0 12px rgba(255,196,50,.35)}
+.rarity-info-button{display:block;margin:8px auto 0;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer}
+.info-card{position:relative;width:min(92vw,420px);max-height:85vh;overflow:auto;padding:25px 22px;border-radius:22px;background:#fff;color:var(--dark);box-shadow:0 20px 80px rgba(0,0,0,.45);line-height:1.8;text-align:left}
+.info-card h2{text-align:center;font-size:21px;margin:0 0 14px}
+.info-card p{font-size:13px;margin:10px 0}
+.info-card .info-close{width:100%;margin-top:12px}
+.match-explanation{max-width:340px;margin:8px auto 0;font-size:11px;line-height:1.6;opacity:.8}
+.compatibility-note{font-size:12px;opacity:.86;margin-top:7px}
+.body{padding:20px}
+.quote{background:#f4f8f6;border-radius:16px;padding:14px;font-size:14px;line-height:1.75;margin:0 0 14px}
+.section-title{font-size:15px;font-weight:900;margin:20px 0 9px}
+.diagnosis-box{background:#f4f8f6;border-radius:16px;padding:16px;font-size:14px;line-height:1.8}
+.advice-box{background:linear-gradient(135deg,#fff8fb,#fff);border:1px solid #f0d8e3;border-radius:16px;padding:16px;font-size:14px;line-height:1.8}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{border:1px solid var(--line);border-radius:15px;padding:12px}
+.label{font-size:11px;color:var(--muted);margin-bottom:6px}
+.stars{letter-spacing:2px;font-size:15px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.secondary,.jfa{
+  border:1px solid var(--line);background:#fff;border-radius:14px;padding:13px;
+  font-weight:800;cursor:pointer;text-align:center;text-decoration:none;color:var(--dark);
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+.jfa{background:#edf8f4;border-color:#c9e8dd;color:#08785f}
+.restart{margin-top:12px;width:100%}
+.footer{text-align:center;font-size:10px;color:#8b9792;line-height:1.6;padding:16px 4px}
+.new-tag{display:inline-block;background:#ff4f86;color:white;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:900;margin-left:7px;vertical-align:middle}
+.collection-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.collection-count{font-size:13px;color:var(--muted);font-weight:800}
+.collection-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ref-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;min-height:106px}
+.ref-card.locked{background:#f3f5f4;color:#929b97}
+.ref-card .ref-name{font-size:14px;font-weight:900;margin:5px 0}
+.ref-card .ref-meta{font-size:11px;color:var(--muted);line-height:1.6}
+.ref-card.locked .ref-name{color:#7d8983}
+.completion{margin-top:14px;padding:12px;background:#f1f8f5;border-radius:14px;font-size:13px;font-weight:800;text-align:center}
+.reward{
+  margin-top:24px;padding:20px 16px;border-radius:18px;text-align:center;
+  border:1px dashed #b8c4bf;background:linear-gradient(145deg,#f4f5f5,#fff);
+}
+.reward h3{margin:4px 0 10px;font-size:18px}
+.reward p{font-size:12px;line-height:1.7;color:var(--muted)}
+.reward-button{width:100%;margin-top:8px;background:#272b2a}
+.reward-button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.back-button{width:100%;margin-top:16px;background:#52635c}
+.overlay{position:fixed;inset:0;z-index:9999;background:rgba(7,10,12,.82);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.overlay-card{position:relative;width:min(88vw,400px);padding:30px 22px 24px;text-align:center;border-radius:24px;background:#fff;box-shadow:0 20px 80px rgba(0,0,0,.55);animation:pop .6s cubic-bezier(.17,.89,.32,1.28)}
+.overlay-card.sr{border:3px solid #b96cff;background:linear-gradient(160deg,#fff,#f7eaff)}
+.overlay-card.ssr{border:3px solid #ffd75a;background:linear-gradient(160deg,#fffef4,#fff7d2 45%,#fff)}
+.overlay-card h2{font-size:30px;margin:8px 0}
+.overlay-stars{font-size:24px;letter-spacing:.12em;margin:8px 0}
+.overlay-copy{font-size:13px;line-height:1.7;margin:12px 0 18px}
+@keyframes pop{0%{transform:scale(.55);opacity:0}70%{transform:scale(1.04);opacity:1}100%{transform:scale(1);opacity:1}}
+@media(max-width:380px){h1{font-size:24px}.stats{grid-template-columns:1fr}.actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="eyebrow">J.LEAGUE × REFEREE</div>
+  <h1>REFEREE MATCHING</h1>
+  <div class="sub">あなたの試合に、最高の主審を。</div>
+</header>
+
+<section id="start" class="screen active">
+  <div class="hero">
+    <div class="referee-icon">⚽</div>
+    <div class="badge">完全非公式・ジョークアプリ</div>
+    <h2>あなたの試合を入力してください。</h2>
+    <div class="match-form">
+      <label>あなたのチーム</label>
+      <select id="homeTeam"></select>
+      <div class="vs">VS</div>
+      <label>対戦チーム</label>
+      <select id="awayTeam"></select>
+      <label>今日のあなたの心理状態</label>
+      <select id="mood">
+        <option value="calm">😌 平常心</option>
+        <option value="hope">🙂 勝てそうな気がする</option>
+        <option value="nervous">😰 ちょっと不安</option>
+        <option value="angry">😡 絶対に勝ちたい</option>
+        <option value="prayer">🙏 もう祈るしかない</option>
+        <option value="delusion">🤪 今日は何か起きる気がする</option>
+      </select>
+      <label>あなたの好きなタイプ（恋愛）</label>
+      <select id="type">
+        <option value="calm">🧘 落ち着いた人</option>
+        <option value="decisive">💪 決断力のある人</option>
+        <option value="kind">🥰 優しく寄り添ってくれる人</option>
+        <option value="strict">😎 ダメなものはダメと言える人</option>
+        <option value="passionate">🔥 熱い人</option>
+        <option value="mysterious">🫣 何を考えているかわからない人</option>
+        <option value="var">📺 話し合いで解決できる人</option>
+      </select>
+    </div>
+    <button class="cta" onclick="startMatching()">MATCHING START</button>
+    <button class="secondary" style="width:100%;margin-top:12px" onclick="openCollection()">📖 審判図鑑</button>
+    <div class="small-note">
+      JRM v0.8｜2026/27シーズンのJ1・J2・J3、全60クラブに対応。<br>
+      ※診断結果は完全にジョークです。実際の審判割当・判定傾向とは一切関係ありません。
+    </div>
+  </div>
+</section>
+
+<section id="loading" class="screen">
+  <div class="card loading">
+    <div class="spinner"></div>
+    <h2 id="loadingText">審判との相性を分析中…</h2>
+    <div class="progress"><div id="bar" class="bar"></div></div>
+    <div id="percent" style="font-weight:800;margin-top:9px">0%</div>
+  </div>
+</section>
+
+<section id="result" class="screen">
+  <div class="card result">
+    <div class="result-top">
+      <div class="badge" style="background:rgba(255,255,255,.13);color:#fff">TODAY'S MATCH</div>
+      <div class="silhouette"></div>
+      <div id="name" class="name"></div>
+      <div id="fixture" class="fixture"></div>
+      <div class="role">主審 / Professional Referee</div>
+      <div id="rarityWrap" class="rarity-wrap" style="display:none">
+        <span id="rarityBadge" class="rarity-badge"></span>
+        <div id="rarityStars" class="rarity-stars"></div>
+        <button class="rarity-info-button" type="button" onclick="openRarityInfo()">？ レア度のしくみ</button>
+      </div>
+      <div id="match" class="match"></div>
+      <div class="match-explanation">出会いのレア度と、今日のあなたとの相性は別々に判定しています。</div>
+      <div id="compatibilityNote" class="compatibility-note"></div>
+    </div>
+    <div class="body">
+      <div id="diagnosis" class="diagnosis-box"></div>
+      <div class="section-title">🔎 今日のマッチング診断</div>
+      <div id="refereeIntro" class="quote"></div>
+      <div class="stats">
+        <div class="stat"><div class="label">対戦カードとの相性</div><div id="s1" class="stars"></div></div>
+        <div class="stat"><div class="label">VAR介入との相性</div><div id="s2" class="stars"></div></div>
+        <div class="stat"><div class="label">試合の緊張感</div><div id="s3" class="stars"></div></div>
+        <div class="stat"><div class="label">抗議への耐性</div><div id="s4" class="stars"></div></div>
+      </div>
+      <div class="section-title">💡 今日のアドバイス</div>
+      <div id="advice" class="advice-box"></div>
+      <div class="actions">
+        <a id="jfa" class="jfa" href="https://www.jfa.jp/referee/profile/" target="_blank" rel="noopener noreferrer">JFA公式プロフィール ↗</a>
+        <button class="secondary" onclick="openCollection()">📖 審判図鑑</button>
+      </div>
+      <button class="cta restart" onclick="restart()">もう一度マッチング</button>
+      <div class="footer">
+        本アプリはJリーグ・JFAとは関係のない非公式ジョークアプリです。<br>
+        審判員の氏名はJFAの公開情報をもとにしています。写真は掲載せず、JFA公式サイトへ誘導します。
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="collection" class="screen">
+  <div class="card" style="padding:20px">
+    <div class="collection-head">
+      <h2 style="margin:0">📖 審判図鑑</h2>
+      <div id="collectionCount" class="collection-count">0 / 20</div>
+    </div>
+    <div id="collectionGrid" class="collection-grid"></div>
+    <div id="completionText" class="completion"></div>
+    <div class="reward">
+      <div style="font-size:30px">？？？</div>
+      <h3>その先にあるもの</h3>
+      <div id="rewardCount" style="font-weight:900;font-size:18px">0 / 20</div>
+      <p>すべての審判を集めた者だけが、この先へ進めます。</p>
+      <button id="rewardButton" class="cta reward-button" disabled onclick="claimReward()">🔒 ロック</button>
+    </div>
+    <button class="cta back-button" onclick="backFromCollection()">戻る</button>
+    <div class="footer">収集状況はこのブラウザに保存されます。別の端末・ブラウザとは共有されません。</div>
+  </div>
+</section>
+</div>
+
+<div id="rarityInfoOverlay" class="overlay" onclick="if(event.target===this)closeRarityInfo()">
+  <div class="info-card">
+    <h2>？ レア度のしくみ</h2>
+    <p><strong>N・R・SR</strong>は、審判員のPR登録年をもとにしたゲーム内の区分です。</p>
+    <p><strong>SSR</strong>は最高ランク。特別枠の審判員、またはマッチング率<strong>95%以上</strong>で昇格した場合に登場します。</p>
+    <p>SSRはゲーム内の演出・収集上の特別な位置づけであり、実際の審判員としての実力や評価、判定傾向を示すものではありません。</p>
+    <button class="cta info-close" type="button" onclick="closeRarityInfo()">閉じる</button>
+  </div>
+</div>
+
+<div id="rarityOverlay" class="overlay">
+  <div id="overlayCard" class="overlay-card">
+    <div id="overlayCatch" style="font-size:13px;font-weight:900;letter-spacing:.12em"></div>
+    <h2 id="overlayTitle"></h2>
+    <div id="overlayStars" class="overlay-stars"></div>
+    <div id="overlayName" style="font-size:27px;font-weight:1000"></div>
+    <div id="overlayCopy" class="overlay-copy"></div>
+    <button class="cta" style="width:100%" onclick="closeRarityOverlay()">結果を見る</button>
+  </div>
+</div>
+
+<script>
+const referees = [
+  {name:"中村 太",region:"埼玉",pr:2022},
+  {name:"小屋 幸栄",region:"兵庫",pr:2025},
+  {name:"飯田 淳平",region:"東京",pr:2011},
+  {name:"木村 博之",region:"北海道",pr:2012},
+  {name:"上田 益也",region:"愛知",pr:2025},
+  {name:"池内 明彦",region:"広島",pr:2021},
+  {name:"清水 勇人",region:"千葉",pr:2022},
+  {name:"福島 孝一郎",region:"鹿児島",pr:2020},
+  {name:"御厨 貴文",region:"東京",pr:2024},
+  {name:"上村 篤史",region:"愛知",pr:2026},
+  {name:"山下 良美",region:"東京",pr:2022},
+  {name:"荒木 友輔",region:"東京",pr:2018},
+  {name:"須谷 雄三",region:"京都",pr:2026},
+  {name:"谷本 涼",region:"大阪",pr:2023},
+  {name:"笠原 寛貴",region:"福岡",pr:2021},
+  {name:"先立 圭吾",region:"千葉",pr:2026},
+  {name:"長峯 滉希",region:"栃木",pr:2025},
+  {name:"高崎 航地",region:"広島",pr:2025},
+  {name:"大橋 侑祐",region:"静岡",pr:2025},
+  {name:"椎野 大地",region:"神奈川",pr:2026}
+];
+
+const clubs = {
+  "J1":["鹿島アントラーズ","水戸ホーリーホック","浦和レッズ","ジェフユナイテッド千葉","柏レイソル","ＦＣ東京","東京ヴェルディ","ＦＣ町田ゼルビア","川崎フロンターレ","横浜Ｆ・マリノス","清水エスパルス","名古屋グランパス","京都サンガF.C.","ガンバ大阪","セレッソ大阪","ヴィッセル神戸","ファジアーノ岡山","サンフレッチェ広島","アビスパ福岡","Ｖ・ファーレン長崎"],
+  "J2":["北海道コンサドーレ札幌","ヴァンラーレ八戸","ベガルタ仙台","ブラウブリッツ秋田","モンテディオ山形","いわきＦＣ","栃木シティ","ＲＢ大宮アルディージャ","横浜ＦＣ","湘南ベルマーレ","ヴァンフォーレ甲府","アルビレックス新潟","カターレ富山","ジュビロ磐田","藤枝ＭＹＦＣ","徳島ヴォルティス","ＦＣ今治","サガン鳥栖","大分トリニータ","テゲバジャーロ宮崎"],
+  "J3":["福島ユナイテッドＦＣ","栃木ＳＣ","ザスパ群馬","ＳＣ相模原","松本山雅ＦＣ","ＡＣ長野パルセイロ","ツエーゲン金沢","ＦＣ岐阜","レイラック滋賀ＦＣ","ＦＣ大阪","奈良クラブ","ガイナーレ鳥取","レノファ山口ＦＣ","カマタマーレ讃岐","愛媛ＦＣ","高知ユナイテッドＳＣ","ギラヴァンツ北九州","ロアッソ熊本","鹿児島ユナイテッドＦＣ","ＦＣ琉球"]
+};
+
+const STORAGE_KEY="jleague_referee_matching_collection_v07";
+let current=-1;
+let selectedMatch=null;
+let lastResult=null;
+let collectionReturn="start";
+let newlyAcquired=false;
+let loadingTimer=null;
+function show(id){
+  document.querySelectorAll(".screen").forEach(el=>el.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function initTeams(){
+  const home=document.getElementById("homeTeam");
+  const away=document.getElementById("awayTeam");
+  [home,away].forEach(select=>{
+    select.innerHTML="";
+    Object.entries(clubs).forEach(([league,teams])=>{
+      const group=document.createElement("optgroup");
+      group.label=league;
+      teams.forEach(team=>{
+        const option=document.createElement("option");
+        option.value=team;
+        option.textContent=team;
+        group.appendChild(option);
+      });
+      select.appendChild(group);
+    });
+  });
+  home.value="東京ヴェルディ";
+  away.value="ＦＣ町田ゼルビア";
+}
+
+function startMatching(){
+  const home=document.getElementById("homeTeam").value;
+  const away=document.getElementById("awayTeam").value;
+  if(home===away){
+    alert("同じクラブ同士はマッチングできません。");
+    return;
+  }
+  selectedMatch={
+    home,away,
+    mood:document.getElementById("mood").value,
+    type:document.getElementById("type").value
+  };
+  show("loading");
+  let p=0;
+  const bar=document.getElementById("bar");
+  const percent=document.getElementById("percent");
+  const loadingText=document.getElementById("loadingText");
+  const messages=[
+    "対戦カードの性質を解析中…",
+    "あなたの今日のメンタルを分析中…",
+    "恋愛傾向と審判特性を照合中…",
+    "カード・VAR・抗議への反応を予測中…",
+    "最終マッチング中…"
+  ];
+  if(loadingTimer)clearInterval(loadingTimer);
+  bar.style.width="0%";
+  percent.textContent="0%";
+  loadingTimer=setInterval(()=>{
+    p+=Math.floor(Math.random()*12)+5;
+    if(p>=100){
+      p=100;
+      clearInterval(loadingTimer);
+      loadingTimer=null;
+      setTimeout(showResult,350);
+    }
+    bar.style.width=p+"%";
+    percent.textContent=p+"%";
+    loadingText.textContent=messages[Math.min(messages.length-1,Math.floor(p/22))];
+  },150);
+}
+
+function stars(n){
+  return "★".repeat(n)+"☆".repeat(5-n);
+}
+
+function getRarity(ref,matchPercent){
+  if(ref.name==="中村 太"||ref.name==="山下 良美")return "SSR";
+  const year=Number(ref.pr||0);
+  let rarity="N";
+  if(year&&year<=2017)rarity="SR";
+  else if(year&&year<=2022)rarity="R";
+  const levels=["N","R","SR","SSR"];
+  let rank=levels.indexOf(rarity);
+  if(matchPercent>=95)rank=Math.min(3,rank+1);
+  return levels[rank];
+}
+
+function rarityStars(rarity){
+  return {N:"★★☆☆☆",R:"★★★☆☆",SR:"★★★★☆",SSR:"★★★★★"}[rarity]||"";
+}
+
+function rarityLabel(rarity){
+  return {N:"🟡 N",R:"🔵 R",SR:"🟣 SR",SSR:"🌈 SSR｜神審判員"}[rarity]||rarity;
+}
+
+function getCollection(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+    return saved&&typeof saved==="object"?saved:{};
+  }catch(error){
+    return {};
+  }
+}
+
+function saveCollection(data){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+    return true;
+  }catch(error){
+    console.warn("図鑑データを保存できませんでした。",error);
+    return false;
+  }
+}
+
+function recordAcquisition(ref,rarity,score){
+  const data=getCollection();
+  const previous=data[ref.name];
+  newlyAcquired=!previous;
+  data[ref.name]={
+    count:(previous?.count||0)+1,
+    bestMatch:Math.max(previous?.bestMatch||0,score),
+    firstSeen:previous?.firstSeen||new Date().toISOString(),
+    rarity:rarity
+  };
+  saveCollection(data);
+}
+
+const refereeTraits={
+  "中村 太":"冷静な判断力と安定感",
+  "小屋 幸栄":"的確な判断と落ち着いた試合運び",
+  "飯田 淳平":"豊富な経験と高いゲームコントロール",
+  "木村 博之":"安定した判断力と堂々とした立ち振る舞い",
+  "上田 益也":"誠実な対応と冷静な判断",
+  "池内 明彦":"試合全体を見渡す視野と安定感",
+  "清水 勇人":"選手とのコミュニケーションと柔軟な対応",
+  "福島 孝一郎":"豊富な経験と落ち着いた試合運び",
+  "御厨 貴文":"的確なポジショニングと冷静な判断",
+  "上村 篤史":"フレッシュな感性と積極的なゲームコントロール",
+  "山下 良美":"堂々とした立ち振る舞いと冷静な判断力",
+  "荒木 友輔":"安定した試合運びと的確な判断",
+  "須谷 雄三":"高い運動量と試合を見守る集中力",
+  "谷本 涼":"冷静な判断と柔軟な対応力",
+  "笠原 寛貴":"落ち着いた判断力と安定感",
+  "先立 圭吾":"積極的な動きとフレッシュな判断力",
+  "長峯 滉希":"冷静な判断と試合全体を見る視野",
+  "高崎 航地":"安定したポジショニングと的確な判断",
+  "大橋 侑祐":"落ち着いた試合運びと丁寧なコミュニケーション",
+  "椎野 大地":"柔軟な対応力と集中力"
+};
+
+const moodPhrases={
+  calm:"今日はかなり冷静で",
+  hope:"今日は勝てそうな気がしていて",
+  nervous:"今日は少し不安を感じていて",
+  angry:"絶対に勝ちたいという気持ちが強く",
+  prayer:"今日はもう祈るしかないと思っていて",
+  delusion:"今日は何か起きる気がしていて"
+};
+
+const moodNames={
+  calm:"平常心",
+  hope:"勝てそうな気がする",
+  nervous:"ちょっと不安",
+  angry:"絶対に勝ちたい",
+  prayer:"もう祈るしかない",
+  delusion:"今日は何か起きる気がする"
+};
+
+const typeNames={
+  calm:"落ち着いた人",
+  decisive:"決断力のある人",
+  kind:"優しく寄り添ってくれる人",
+  strict:"ダメなものはダメと言える人",
+  passionate:"熱い人",
+  mysterious:"何を考えているかわからない人",
+  var:"話し合いで解決できる人"
+};
+
+const adviceByMood={
+  calm:"今日は自然体で過ごせそう。気になる相手には、いつもより少しだけ素直に接してみましょう。恋愛でも無理に主導権を握る必要はありません。",
+  hope:"前向きな気持ちが恋の追い風になりそう。気になる相手には、小さな一歩を踏み出してみて。ただし、確信がないのにオフサイドラインを越えるのは禁物です。",
+  nervous:"相手の反応を気にしすぎなくて大丈夫。返信の速さや言葉の一つ一つにVARを要求せず、まずは自然な会話を楽しみましょう。",
+  angry:"今日は勝ちたい気持ちが強い日。でも恋愛まで勝敗にしないこと。相手のペースも尊重しながら、気になる相手には落ち着いて気持ちを伝えてみましょう。",
+  prayer:"今日は無理に攻めなくて大丈夫。安心できる相手との時間を大切にしましょう。恋愛でも、まずは無失点で試合を終えることが大事です。",
+  delusion:"その予感、意外と侮れません。思いがけない会話が恋のきっかけになるかも。今日は少しだけ行動範囲を広げてみましょう。ただしVAR級の違和感は見逃さないで。"
+};
+
+const adviceByType={
+  calm:"あなたが惹かれるのは、そばにいて自然体でいられる人。安心感を大切に。",
+  decisive:"言葉と行動が一致する人に注目。迷ったときに決めてくれる頼もしさも魅力です。",
+  kind:"ちゃんと話を聞いてくれる人が好相性。弱音を見せられる関係も大切に。",
+  strict:"筋の通った相手に惹かれるタイプ。毅然さと優しさの両方を見てみましょう。",
+  passionate:"一緒に盛り上がれる相手との相性がよさそう。ただし二人とも熱くなりすぎると延長戦です。",
+  mysterious:"少し謎のある相手に惹かれるあなた。分からない時間を楽しみつつ、違和感は見逃さずに。",
+  var:"あなたにとって恋愛の決め手は対話。意見が違ったときに話し合える相手を大切に。"
+};
+
+function getAdvice(mood,type,score){
+  const opening=score>=95
+    ?"今日の審判はかなり相性が良さそう。恋愛運も上昇中です。"
+    :score>=90
+    ?"今日の審判とはなかなかの好相性。恋愛も焦らず進めればよい流れになりそうです。"
+    :"今日はまず自分のペースを大切に。恋愛も無理に結論を急がなくて大丈夫です。";
+  const finalLine=score>=95
+    ?"気になる相手には、少しだけ素直に踏み込んでみましょう。ただし、相手の一挙手一投足にVARを要求するのは禁物です。"
+    :"気になる相手とは、まず自然な会話を一つ増やしてみましょう。判定を急がず、試合を通じて相手を知ることが大切です。";
+  return opening+" "+(adviceByMood[mood]||adviceByMood.calm)+" "+(adviceByType[type]||"")+" "+finalLine;
+}
+
+function renderResult(ref,score){
+  const rarity=getRarity(ref,score);
+  recordAcquisition(ref,rarity,score);
+  lastResult={ref,score,rarity};
+
+  document.getElementById("name").textContent=ref.name;
+  if(newlyAcquired){
+    const tag=document.createElement("span");
+    tag.className="new-tag";
+    tag.textContent="NEW!";
+    document.getElementById("name").appendChild(tag);
+  }
+  document.getElementById("fixture").textContent=selectedMatch.home+" VS "+selectedMatch.away;
+  document.getElementById("match").innerHTML=score+'<span>%</span>';
+  document.getElementById("rarityWrap").style.display="block";
+  const badge=document.getElementById("rarityBadge");
+  badge.className="rarity-badge rarity-"+rarity;
+  badge.textContent=rarityLabel(rarity);
+  document.getElementById("rarityStars").textContent=rarityStars(rarity);
+
+  document.getElementById("compatibilityNote").textContent=
+    rarity==="SSR"
+      ?"今日のあなたとの相性："+score+"% ／ SSRは神審判員・図鑑上の最高ランク"
+      :"今日のあなたとの相性："+score+"% ／ 出会いのレア度："+rarityLabel(rarity);
+
+  const moodText=moodPhrases[selectedMatch.mood]||moodPhrases.calm;
+  const typeText=typeNames[selectedMatch.type]||typeNames.calm;
+  document.getElementById("diagnosis").innerHTML=
+    "今日は<strong>"+escapeHtml(selectedMatch.home)+"</strong>を応援するあなた。"+
+    escapeHtml(moodText)+"、"+escapeHtml(typeText)+"を好むあなたにおすすめの審判は…";
+
+  const trait=refereeTraits[ref.name]||"落ち着いた試合運びと的確な判断";
+  document.getElementById("refereeIntro").textContent=
+    ref.name+"さんの魅力は、"+trait+"。今日のあなたにぴったりの出会いかもしれません。";
+
+  const moodBase={calm:2,hope:3,nervous:4,angry:5,prayer:5,delusion:4}[selectedMatch.mood]||3;
+  const typeBase={calm:3,decisive:5,kind:2,strict:5,passionate:4,mysterious:3,var:4}[selectedMatch.type]||3;
+  const matchupSeed=(selectedMatch.home.length*3+selectedMatch.away.length*5+ref.name.length*7)%5;
+  document.getElementById("s1").textContent=stars(Math.max(1,Math.min(5,matchupSeed+1)));
+  document.getElementById("s2").textContent=stars(Math.max(1,Math.min(5,(ref.pr%5)+1)));
+  document.getElementById("s3").textContent=stars(Math.max(1,Math.min(5,moodBase)));
+  document.getElementById("s4").textContent=stars(Math.max(1,Math.min(5,typeBase)));
+
+  document.getElementById("advice").textContent=getAdvice(selectedMatch.mood,selectedMatch.type,score);
+
+  const fragment=encodeURIComponent(ref.name);
+  document.getElementById("jfa").href=
+    "https://www.jfa.jp/referee/profile/#:~:text="+fragment;
+
+  if(rarity==="SR"||rarity==="SSR"){
+    setTimeout(()=>showRarityAnimation(rarity,ref.name),450);
+  }
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g,m=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[m]));
+}
+
+function showResult(){
+  let next;
+  do{next=Math.floor(Math.random()*referees.length);}
+  while(next===current&&referees.length>1);
+  current=next;
+  const ref=referees[current];
+  const matchupSeed=(selectedMatch.home.length*3+selectedMatch.away.length*5+ref.name.length*7)%5;
+  const score=Math.min(99,86+matchupSeed+Math.floor(Math.random()*7));
+  renderResult(ref,score);
+  show("result");
+}
+
+function restart(){
+  current=-1;
+  lastResult=null;
+  show("start");
+}
+
+function showRarityAnimation(rarity,name){
+  const overlay=document.getElementById("rarityOverlay");
+  const card=document.getElementById("overlayCard");
+  if(!overlay||!card)return;
+  card.className="overlay-card "+rarity.toLowerCase();
+  document.getElementById("overlayCatch").textContent=
+    rarity==="SSR"?"🌈 SPECIAL ENCOUNTER 🌈":"✨ RARE ENCOUNTER ✨";
+  document.getElementById("overlayTitle").textContent=
+    rarity==="SSR"?"🌈 SSR MATCH!! 🌈":"✨ SR MATCH! ✨";
+  document.getElementById("overlayStars").textContent=rarityStars(rarity);
+  document.getElementById("overlayName").textContent=name;
+  document.getElementById("overlayCopy").textContent=
+    rarity==="SSR"
+    ?"神審判員を引き当てました！SSRは図鑑上の最高ランク。今日のあなた、持ってます。"
+    :"SR審判を引き当てました。今日はちょっと特別な出会いです。";
+  overlay.classList.add("show");
+}
+
+function closeRarityOverlay(){
+  document.getElementById("rarityOverlay").classList.remove("show");
+}
+
+function openRarityInfo(){
+  document.getElementById("rarityInfoOverlay").classList.add("show");
+}
+
+function closeRarityInfo(){
+  document.getElementById("rarityInfoOverlay").classList.remove("show");
+}
+function openCollection(){
+  const active=document.querySelector(".screen.active");
+  collectionReturn=active?.id==="result"?"result":"start";
+  renderCollection();
+  show("collection");
+}
+
+function backFromCollection(){
+  show(collectionReturn||"start");
+}
+
+function renderCollection(){
+  const data=getCollection();
+  const acquired=referees.filter(ref=>Boolean(data[ref.name])).length;
+  document.getElementById("collectionCount").textContent=acquired+" / "+referees.length;
+  document.getElementById("rewardCount").textContent=acquired+" / "+referees.length;
+
+  const grid=document.getElementById("collectionGrid");
+  grid.innerHTML="";
+
+  referees.forEach(ref=>{
+    const record=data[ref.name];
+    const item=document.createElement("div");
+    item.className="ref-card"+(record?"":" locked");
+
+    if(record){
+      item.innerHTML=
+        '<div>'+escapeHtml(rarityLabel(record.rarity||"N"))+'</div>'+
+        '<div class="ref-name">'+escapeHtml(ref.name)+'</div>'+
+        '<div class="ref-meta">出会った回数：'+Number(record.count||1)+'回<br>'+
+        '最高マッチ度：'+Number(record.bestMatch||0)+'%</div>';
+    }else{
+      item.innerHTML=
+        '<div style="font-size:20px">👤</div>'+
+        '<div class="ref-name">？？？</div>'+
+        '<div class="ref-meta">🔒 未獲得</div>';
+    }
+    grid.appendChild(item);
+  });
+
+  const remaining=referees.length-acquired;
+  document.getElementById("completionText").textContent=
+    remaining===0
+    ?"🎉 コンプリート達成！すべての審判と出会いました。"
+    :"あと"+remaining+"人でコンプリート！";
+
+  const rewardButton=document.getElementById("rewardButton");
+  if(acquired===referees.length){
+    rewardButton.disabled=false;
+    rewardButton.textContent="🔓 ？？？";
+  }else{
+    rewardButton.disabled=true;
+    rewardButton.textContent="🔒 ロック";
+  }
+}
+
+function claimReward(){
+  const data=getCollection();
+  const acquired=referees.filter(ref=>Boolean(data[ref.name])).length;
+  if(acquired!==referees.length){
+    alert("まだロックされています。");
+    return;
+  }
+  window.open(
+    "https://youtu.be/zHYApgswtDs?si=aThZJwQ-OGdvdyzz",
+    "_blank",
+    "noopener,noreferrer"
+  );
+}
+
+initTeams();
+renderCollection();
+</script>
+</body>
+</html>
